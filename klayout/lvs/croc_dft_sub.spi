@@ -1,0 +1,5 @@
+.INCLUDE '/usr/pack/ihp-sg13-kgf/eth/ez130_8t_stdcell/v1.0/cdl/ez130_8t.cdl'
+.INCLUDE '/usr/pack/ihp-sg13-kgf/open_ihp_sg13cmos5l/sg13cmos5l_io/v0.1/cdl/sg13cmos5l_io.cdl'
+.INCLUDE '/usr/pack/ihp-sg13-kgf/eth/bondpad/bondpad5l_70x70_v0/cdl/bondpad5l_70x70.cdl'
+.INCLUDE 'sram_merged.cdl'
+.INCLUDE 'croc_dft_sub_top.spi'

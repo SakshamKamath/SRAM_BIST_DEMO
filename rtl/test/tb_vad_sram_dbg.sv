@@ -193,8 +193,8 @@ module tb_vad_sram_dbg;
   task automatic kick_and_wait(input int bank);
     write32(SRAM_CTRL, CTRL_DBG_EN | ((bank != 0) ? CTRL_BANK1 : 32'h0));
     write32(SRAM_CMD, CMD_KICK);
-    // READ_WAIT + PROCESS per sample, plus wakeup and DECIDE
-    repeat (2 * FRAME_SIZE + 10) @(posedge clk);
+    // READ_WAIT + READ_REG + PROCESS per sample, plus wakeup and DECIDE
+    repeat (3 * FRAME_SIZE + 10) @(posedge clk);
   endtask
 
   initial begin

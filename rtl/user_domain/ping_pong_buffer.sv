@@ -45,7 +45,8 @@ logic read_bank_valid_q;
 logic bank_0_write, bank_1_write;
 logic bank_0_read, bank_1_read;
 logic [8:0] bank_0_addr, bank_1_addr;
-logic [15:0] bank_0_data, bank_1_data;
+logic [15:0] bank_0_data, bank_1_data;     // registered in vad_frame_sram: the VAD core's data
+logic [15:0] bank_0_raw,  bank_1_raw;      // macro output: the CPU debug read keeps its timing
 
 // Observability: debug-mode SRAM access
 logic audio_write;
@@ -91,6 +92,7 @@ vad_frame_sram u_bank_0 (
     .addr_i         (bank_0_addr),
     .data_i         (bank_wdata),
     .data_o         (bank_0_data),
+    .data_raw_o     (bank_0_raw),
 
     .mbist_start_i       (mbist_start_i[0]),
     .mbist_resume_i      (mbist_resume_i[0]),
@@ -108,6 +110,7 @@ vad_frame_sram u_bank_1 (
     .addr_i         (bank_1_addr),
     .data_i         (bank_wdata),
     .data_o         (bank_1_data),
+    .data_raw_o     (bank_1_raw),
 
     .mbist_start_i       (mbist_start_i[1]),
     .mbist_resume_i      (mbist_resume_i[1]),
@@ -145,7 +148,7 @@ assign active_read_bank_o = read_bank_q;
 assign vad_read_data_o = (dbg_en_i ? dbg_bank_i : read_bank_q) ? bank_1_data : bank_0_data;
 
 // Observability: debug read data and audio writer state
-assign dbg_rdata_o  = dbg_bank_i ? bank_1_data : bank_0_data;
+assign dbg_rdata_o  = dbg_bank_i ? bank_1_raw : bank_0_raw;
 assign write_bank_o = write_bank;
 assign write_addr_o = write_addr;
 

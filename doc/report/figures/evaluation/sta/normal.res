@@ -1,0 +1,12 @@
+RES core 3.71 | i_croc_soc/i_croc/i_core_wrap/i_core.id_stage_i.controller_i.instr_i_20__reg/Q -> i_croc_soc/i_croc/i_core_wrap/i_core.cs_registers_i/mhpmcounter_1919__reg/D
+RES xbar 5.21 | i_croc_soc/i_croc/i_main_xbar/gen_sbr_cuts[2].i_sbr_cut.i_reg_a.spill_register_flushable_i.gen_spill_reg.b_full_q_reg/Q -> i_croc_soc/i_croc/i_main_xbar/gen_sbr_cuts[3].i_sbr_cut.i_reg_a.spill_register_flushable_i.gen_spill_reg.b_data_q_0__reg/D
+RES vad 1.43 | i_croc_soc/i_user/i_vad_csr_wrapper.u_vad_subsystem.u_i2s_ingestion.u_ping_pong.u_bank_1.u_frame_sram/A_DOUT[9] -> i_croc_soc/i_user/i_vad_csr_wrapper.u_vad_subsystem.u_vad_dsp.energy_acc_q_46__reg/D
+RES sys_r2r 1.43 | i_croc_soc/i_user/i_vad_csr_wrapper.u_vad_subsystem.u_i2s_ingestion.u_ping_pong.u_bank_1.u_frame_sram/A_DOUT[9] -> i_croc_soc/i_user/i_vad_csr_wrapper.u_vad_subsystem.u_vad_dsp.energy_acc_q_46__reg/D
+RES jtg_r2r 11.32 | i_croc_soc/i_croc/i_dmi_jtag/i_dmi_jtag_tap.tap_state_q_2__reg/Q -> i_croc_soc/i_croc/i_dmi_jtag/td_o_reg/D
+RES in2reg_sys 3.10 | gpio31_io -> i_croc_soc/i_croc/i_gpio/gen_gpios[31].i_sync/reg_q_0__reg/D
+RES reg2out_sys 1.63 | i_croc_soc/i_user/i_vad_csr_wrapper.u_vad_subsystem.u_vad_dsp.energy_acc_q_14__reg/Q -> status_o
+RES gpio_out 2.81 | i_croc_soc/i_croc/i_gpio/i_reg_file.new_reg_224__reg/Q -> gpio0_io
+RES gpio_in 3.10 | gpio31_io -> i_croc_soc/i_croc/i_gpio/gen_gpios[31].i_sync/reg_q_0__reg/D
+RES uart_tx 2.87 | i_croc_soc/i_croc/i_uart/i_uart_baudgen.reg_read_i_26__reg/Q -> uart_tx_o
+RES uart_rx 6.13 | uart_rx_i -> i_croc_soc/i_croc/i_uart/i_uart_rx.i_sync/reg_q_0__reg/D
+RES tdo 3.49 | i_croc_soc/i_croc/i_dmi_jtag/td_o_reg/Q -> jtag_tdo_o

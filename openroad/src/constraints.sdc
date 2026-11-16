@@ -132,3 +132,36 @@ set_input_delay  -min -add_delay -clock clk_sys [ expr $TCK_SYS * 0.10 ] [get_po
 set_input_delay  -max -add_delay -clock clk_sys [ expr $TCK_SYS * 0.30 ] [get_ports uart_rx_i]
 set_output_delay -min -add_delay -clock clk_sys [ expr $TCK_SYS * 0.10 ] [get_ports uart_tx_o]
 set_output_delay -max -add_delay -clock clk_sys [ expr $TCK_SYS * 0.30 ] [get_ports uart_tx_o]
+
+
+##################
+# DFT (croc_dft*) #
+##################
+# Only active when the netlist contains the JTAG crossbar isolation (same setup as
+# doc/report/figures/evaluation/sta/sta.tcl).
+set dft_tck_mux [get_cells -quiet -hierarchical *i_main_xbar*dft_tck_mux*]
+if { [llength $dft_tck_mux] > 0 } {
+  puts "DFT..."
+  # Functional mode: the isolation clock mux selects the system clock
+  foreach p [get_pins -of_objects $dft_tck_mux -filter "direction == input"] {
+    if { [string match */S0 [get_full_name $p]] } { set_case_analysis 0 $p }
+  }
+  # GPIO pad input -> same pad output only exists while the driver is off (out_en = 0)
+  set_false_path -from [get_ports gpio*] -to [get_ports gpio*]
+  # The boundary-scan glue closes a combinational loop through every GPIO pad:
+  # c2p -> pad -> p2c -> (out_en ? gpio_o : gpio_i) -> BSR output mux -> c2p.
+  # A false path does not remove the loop from the timing graph, and the path search
+  # through 32 such loops runs out of memory. Break each loop at the cell input on the
+  # pad's p2c net that leads back to the same pad's c2p driver (the out_en mux; the
+  # BSR capture mux on the same net is kept).
+  for {set i 0} {$i < 32} {incr i} {
+    set pad pad_gpio${i}_io
+    set c2p_drv [get_full_name [get_cells -of_objects [get_pins -of_objects \
+                  [get_nets -of_objects [get_pins $pad/c2p]] -filter "direction == output"]]]
+    foreach ld [get_pins -of_objects [get_nets -of_objects [get_pins $pad/p2c]] -filter "direction == input"] {
+      if { [get_full_name [get_cells -of_objects $ld]] == $pad } { continue }
+      set fo [lmap c [get_fanout -from $ld -flat -only_cells -levels 4] {get_full_name $c}]
+      if { [lsearch -exact $fo $c2p_drv] >= 0 } { set_disable_timing $ld }
+    }
+  }
+}

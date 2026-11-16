@@ -33,6 +33,9 @@ module obi_jtag_top_isol #(
     parameter int unsigned       NumAddrRules       = 32'd0,
     /// The address map rule type.
     parameter type               addr_map_rule_t    = logic,
+    /// Bits of an address rule that can be set over JTAG in isolation (1 = from JTAG);
+    /// the others keep their value from addr_map_i. Default: every bit.
+    parameter logic [$bits(addr_map_rule_t)-1:0] RuleProgMask = '1,
     /// Bypass enable for request side cuts.
     parameter bit [NumSbrPorts-1:0] BypassReqSbr    = '0,
     /// Bypass enable for response side cuts.
@@ -102,9 +105,11 @@ module obi_jtag_top_isol #(
 
     // Definition for Isolation Bus Signals
 
+    // Only the programmable bits of each address rule (RuleProgMask), and the default index
+    localparam int unsigned RuleProgBits = $countones(RuleProgMask);
+
     typedef struct packed {
-        addr_map_rule_t   [NumAddrRules-1:0]                                          addrmap;
-        logic             [NumSbrPorts-1:0 ]                                          en_default_idx;
+        logic             [NumAddrRules-1:0][RuleProgBits-1:0]                        addrmap;
         logic             [NumSbrPorts-1:0 ][cf_math_pkg::idx_width(NumMgrPorts)-1:0] default_idx;
     } xcnct_isol_misc_t;
 
@@ -141,6 +146,7 @@ module obi_jtag_top_isol #(
         .NumMaxTrans        (NumMaxTrans        ),
         .NumAddrRules       (NumAddrRules       ),
         .addr_map_rule_t    (addr_map_rule_t    ),
+        .RuleProgMask       (RuleProgMask       ),
         .BypassReqSbr       (BypassReqSbr       ),
         .BypassRspSbr       (BypassRspSbr       ),
         .BypassReqMgr       (BypassReqMgr       ),

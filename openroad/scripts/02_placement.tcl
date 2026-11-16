@@ -102,6 +102,23 @@ save_checkpoint 02-02_${proj_name}.gpl2
 
 
 utl::report "###############################################################################"
+utl::report "# 02-02b: Boundary-Scan Cells next to their Pads"
+utl::report "###############################################################################"
+source scripts/bscan_place.tcl
+place_bscan_near_pads
+
+utl::report "###############################################################################"
+utl::report "# 02-02c: MBIST Controllers next to their SRAMs"
+utl::report "###############################################################################"
+source scripts/mbist_place.tcl
+# Disabled: moving the MBIST controller next to its SRAM only helps the layout figure and
+# competes with the macro pins for routing tracks (423 routing violations with it, 0 without).
+# place_mbist_near_srams
+# the moved cells now drive longer nets towards the core: buffer them before legalizing
+estimate_parasitics -placement
+repair_design -verbose
+
+utl::report "###############################################################################"
 utl::report "# 02-03: Detailed Placement"
 utl::report "###############################################################################"
 
@@ -116,6 +133,8 @@ utl::report "Estimate parasitics"
 estimate_parasitics -placement
 
 report_metrics "02_${proj_name}.placed"
+report_bscan_distance ${report_dir}/02_${proj_name}_bscan_distance.rpt
+report_mbist_distance ${report_dir}/02_${proj_name}_mbist_distance.rpt
 save_checkpoint 02_${proj_name}.placed
 report_image "02_${proj_name}.placed" true true
 

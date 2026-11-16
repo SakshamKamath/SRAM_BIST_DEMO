@@ -93,9 +93,15 @@ source src/padring.tcl
 ##########################################################################
 # RAM sizes
 ##########################################################################
-set RamMaster512x32   [[ord::get_db] findMaster "RM_IHPSG13_1P_512x32_c2_bm_bist"]
-set RamSize512x32_W   [ord::dbu_to_microns [$RamMaster512x32 getWidth]]
-set RamSize512x32_H   [ord::dbu_to_microns [$RamMaster512x32 getHeight]]
+# Taken from the placed instance's master, so the floorplan follows the netlist:
+# the SRAM banks are 256x64 macros (512x32 words, bit-interleaved), the VAD frame
+# SRAMs are native 512x32 macros.
+proc macro_size { inst_name } {
+  set inst [[ord::get_db_block] findInst $inst_name]
+  if { $inst == "NULL" } { utl::error FLW 1 "Macro instance not found: $inst_name" }
+  set m [$inst getMaster]
+  return [list [ord::dbu_to_microns [$m getWidth]] [ord::dbu_to_microns [$m getHeight]]]
+}
 
 
 ##########################################################################
@@ -129,8 +135,10 @@ source src/instances.tcl
 
 # Placing macros
 # use these for macro placement
-set floorPaddingX      20.0
-set floorPaddingY      20.0
+# The padding leaves a band of standard-cell rows between the core edge and the
+# macros, so the boundary-scan cells can sit right next to their pads (02_placement).
+set floorPaddingX      45.0
+set floorPaddingY      45.0
 set floor_leftX       [expr $core_leftX + $floorPaddingX]
 set floor_bottomY     [expr $core_bottomY + $floorPaddingY]
 set floor_rightX      [expr $core_rightX - $floorPaddingX]
@@ -142,20 +150,31 @@ set sramHaloY          10.0
 
 utl::report "Place Macros"
 
-# Bank0: top-left, pins facing down
+# SRAM banks: top-left and top-right, pins facing down
+lassign [macro_size $bank0_sram0] bankW bankH
 set bank0X $floor_leftX
-set bankY [expr $floor_topY - $RamSize512x32_H]
+set bankY  [expr $floor_topY - $bankH]
 placeInstance $bank0_sram0 $bank0X $bankY R0
 
-# Bank1: top-right, pins facing down
-set bank1X [expr $floor_rightX - $RamSize512x32_W]
+set bank1X [expr $floor_rightX - $bankW]
 placeInstance $bank1_sram0 $bank1X $bankY R0
 
-utl::report "SRAM macro box: width ${RamSize512x32_W} height ${RamSize512x32_H}"
-utl::report "SRAM bank0 bbox: ($bank0X, $bankY) - ([expr {$bank0X + $RamSize512x32_W}], [expr {$bankY + $RamSize512x32_H}]) R0"
-utl::report "SRAM bank1 bbox: ($bank1X, $bankY) - ([expr {$bank1X + $RamSize512x32_W}], [expr {$bankY + $RamSize512x32_H}]) R0"
-utl::report "SRAM horizontal gaps to core boundary: left [expr {$bank0X - $core_leftX}] between [expr {$bank1X - ($bank0X + $RamSize512x32_W)}] right [expr {$core_rightX - ($bank1X + $RamSize512x32_W)}]"
-utl::report "SRAM vertical gap to core boundary: top [expr {$core_topY - ($bankY + $RamSize512x32_H)}]"
+utl::report "SRAM bank macro box: width ${bankW} height ${bankH}"
+utl::report "SRAM bank0 bbox: ($bank0X, $bankY) - ([expr {$bank0X + $bankW}], [expr {$bankY + $bankH}]) R0"
+utl::report "SRAM bank1 bbox: ($bank1X, $bankY) - ([expr {$bank1X + $bankW}], [expr {$bankY + $bankH}]) R0"
+
+# VAD frame SRAMs: bottom centre, mirrored (MX) so the pins face up into the core
+if { [llength $vad_srams] == 2 } {
+  lassign [macro_size [lindex $vad_srams 0]] vadW vadH
+  set vadGap  60.0
+  set vadY    $floor_bottomY
+  set vad0X   [expr $floor_midpointX - $vadGap/2 - $vadW]
+  set vad1X   [expr $floor_midpointX + $vadGap/2]
+  placeInstance [lindex $vad_srams 0] $vad0X $vadY MX
+  placeInstance [lindex $vad_srams 1] $vad1X $vadY MX
+  utl::report "VAD frame SRAM box: width ${vadW} height ${vadH}"
+  utl::report "VAD SRAM0 at ($vad0X, $vadY) MX, VAD SRAM1 at ($vad1X, $vadY) MX"
+}
 utl::report "SRAM row-cut halo: x $sramHaloX y $sramHaloY"
 
 # defined in init_tech.tcl

@@ -291,6 +291,69 @@ module croc_vip #(
     $finish();
   endtask
 
+  // Power-on March test of every MBIST macro (SRAM banks + VAD frame SRAMs), driven over JTAG.
+  // The march erases the tested macros, so call this before anything is written to SRAM.
+  // Uses the soc_ctrl MBIST registers (same as sw/lib/src/bist.c); num_fail = failing macros.
+  task automatic jtag_boot_mbist(output int unsigned num_fail);
+    localparam int unsigned NumMacros = croc_pkg::NumSramBanks + user_pkg::NumUserMbistMacros;
+    localparam int unsigned FifoDepth = 4;      // error FIFO entries per macro
+    localparam int unsigned MaxPolls  = 1000;   // one JTAG read is far longer than a bus cycle
+    localparam bit [31:0] VadSramCtrl = croc_pkg::UserBaseAddr + 32'h2C;
+    localparam bit [31:0] StartAddr   = SocCtrlBaseAddr + soc_ctrl_regs_pkg::MBIST_START_OFFSET;
+    localparam bit [31:0] ResumeAddr  = SocCtrlBaseAddr + soc_ctrl_regs_pkg::MBIST_RESUME_OR_RESET_OFFSET;
+    localparam bit [31:0] StatusAddr  = SocCtrlBaseAddr + soc_ctrl_regs_pkg::MBIST_STATUS_READ_OFFSET0;
+    localparam bit [31:0] ErrFifoAddr = SocCtrlBaseAddr + soc_ctrl_regs_pkg::MBIST_ERRADDR_FIFO_OFFSET0;
+    automatic dm::sbcs_t sbcs = dm::sbcs_t'{sbreadonaddr: 1'b1, sbaccess: 2, default: '0};
+    automatic bit [NumMacros-1:0] all = '1;
+    automatic bit [NumMacros-1:0] done = '0, pause = '0, failed = '0;
+    automatic int unsigned polls = 0;
+    logic [31:0] status, entry;
+
+    $display("@%t | [MBIST] Power-on March test of %0d macros", $time, NumMacros);
+    jtag_write_reg32(VadSramCtrl, 32'h1);     // SRAM_CTRL.DBG_EN: VAD keeps off its frame SRAMs
+    jtag_write_reg32(StartAddr, 32'(all));    // start all macros in parallel
+
+    do begin
+      // Quiet poll of the status register: one nibble {pause, fail, busy, done} per macro
+      jtag_write(dm::SBCS, sbcs, 0, 1);
+      jtag_write(dm::SBAddress0, StatusAddr);
+      jtag_dbg.wait_idle(20);
+      jtag_dbg.read_dmi_exp_backoff(dm::SBData0, status);
+      for (int unsigned m = 0; m < NumMacros; m++) begin
+        done[m]  = status[4*m];
+        pause[m] = status[4*m+3];
+        if (status[4*m+2] || pause[m]) failed[m] = 1'b1;
+      end
+      // Error FIFO full: read out the failing addresses, then let the march continue
+      for (int unsigned m = 0; m < NumMacros; m++) begin
+        if (!pause[m]) continue;
+        for (int unsigned i = 0; i < FifoDepth; i++) begin
+          jtag_read_reg32(ErrFifoAddr + 4*m, entry);
+          if (entry[31]) $display("@%t | [MBIST] Macro %0d: fault at word %0d", $time, m, entry[8:0]);
+        end
+        jtag_write_reg32(ResumeAddr, 32'(1 << m));
+      end
+      if (++polls > MaxPolls) $fatal(1, "@%t | [MBIST] Timeout, status 0x%h", $time, status);
+    end while (done != all);
+
+    // Remaining failing addresses (a read of an empty FIFO returns valid = 0)
+    for (int unsigned m = 0; m < NumMacros; m++) begin
+      if (!failed[m]) continue;
+      for (int unsigned i = 0; i < FifoDepth; i++) begin
+        jtag_read_reg32(ErrFifoAddr + 4*m, entry);
+        if (!entry[31]) break;
+        $display("@%t | [MBIST] Macro %0d: fault at word %0d", $time, m, entry[8:0]);
+      end
+    end
+
+    jtag_write_reg32(ResumeAddr, 32'(all));   // controllers St_Done -> St_Idle
+    jtag_write_reg32(VadSramCtrl, 32'h0);     // DBG_EN off
+
+    num_fail = $countones(failed);
+    for (int unsigned m = 0; m < NumMacros; m++)
+      $display("@%t | [MBIST] Macro %0d: %s", $time, m, failed[m] ? "FAIL" : "pass");
+  endtask
+
   ////////////
   //  UART  //
   ////////////

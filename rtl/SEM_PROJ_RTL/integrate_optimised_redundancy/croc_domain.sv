@@ -459,6 +459,7 @@ module croc_domain import croc_pkg::*; #(
     .NumMaxTrans        ( 4                    ),
     .NumAddrRules       ( $size(CrocAddrMap)   ),
     .addr_map_rule_t    ( addr_map_rule_t      ),
+    .RuleProgMask       ( XbarRuleProgMask     ),
     .UseIdForRouting    ( 1'b0                 ),
     .Connectivity       ( XbarConnectivity     )
   ) i_main_xbar (

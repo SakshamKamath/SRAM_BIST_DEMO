@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" width="512" height="512"><defs><clipPath id="above"><rect x="0" y="0" width="512" height="318"/></clipPath>
+<clipPath id="below"><rect x="0" y="318" width="512" height="200"/></clipPath></defs>
+<g clip-path="url(#above)">
+  <g fill="#2EC4B6"><rect x="58" y="210" width="44" height="18" rx="4"/><rect x="410" y="210" width="44" height="18" rx="4"/><rect x="58" y="262" width="44" height="18" rx="4"/><rect x="410" y="262" width="44" height="18" rx="4"/></g>
+  <rect x="96" y="170" width="320" height="300" rx="60" fill="#0A1F2B"/>
+  <circle cx="186" cy="170" r="66" fill="#0A1F2B"/><circle cx="326" cy="170" r="66" fill="#0A1F2B"/>
+  <path d="M138 128 Q186 96 234 128" fill="none" stroke="#2EC4B6" stroke-width="7" stroke-linecap="round"/>
+  <path d="M278 128 Q326 96 374 128" fill="none" stroke="#2EC4B6" stroke-width="7" stroke-linecap="round"/>
+  <path d="M147.0 172 Q186 132 225.0 172 Q186 212 147.0 172 Z" fill="#9BE564"/><path d="M186 152.8 Q178 172 186 191.2 Q194 172 186 152.8 Z" fill="#0A1F2B"/><circle cx="198" cy="164" r="4.5" fill="#FFFFFF"/><path d="M287.0 172 Q326 132 365.0 172 Q326 212 287.0 172 Z" fill="#9BE564"/><path d="M326 152.8 Q318 172 326 191.2 Q334 172 326 152.8 Z" fill="#0A1F2B"/><circle cx="338" cy="164" r="4.5" fill="#FFFFFF"/>
+  <g fill="#2EC4B6" opacity="0.9"><circle cx="232" cy="270" r="9"/><circle cx="280" cy="270" r="9"/></g>
+</g>
+<g clip-path="url(#below)" opacity="0.18"><rect x="96" y="170" width="320" height="300" rx="60" fill="#0A1F2B"/></g>
+<path d="M30 318 L150 318 L166 300 L184 338 L204 286 L226 352 L248 278 L270 356 L292 284 L314 346 L334 300 L350 318 L482 318"
+      fill="none" stroke="#2EC4B6" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M120 372 L392 372" stroke="#2EC4B6" stroke-width="7" stroke-linecap="round" opacity="0.5"/>
+<path d="M170 414 L342 414" stroke="#2EC4B6" stroke-width="7" stroke-linecap="round" opacity="0.3"/></svg>

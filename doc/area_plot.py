@@ -1,7 +1,7 @@
 """Area plots: Original Croc (NORMAL) vs our design (DFT).
 
   area_composition.png  stacked bar per design; each memory's BIST is counted in that memory
-  area_overhead.png     added area per block, with the overhead relative to that block
+  area_overhead.png     what each test feature adds to the block it is part of
 usage: python area_plot.py <out_dir>
 """
 import sys
@@ -108,64 +108,62 @@ def composition():
 
 
 # ---------------------------------------------------------------- Figure 2
+PAD_RING_UM2 = 921600.0          # 64 IO pads, own area of croc_chip in the full area report
+
+
 def overhead():
+    """What each test feature adds to the block it is part of (the block as it was = 100 %)."""
     xbar_orig = part(normal_parts, "Peripherals & Others", "obi_xbar$")
     interconnect_orig = normal_tot["OBI cuts / JTAG isolation"] + xbar_orig
-    bank_if = {k: dft_tot[c] - normal_tot[c] for k, c in (("bank0", "SRAM Bank 1"), ("bank1", "SRAM Bank 2"))}
-    vad_rest = dft_tot["User domain (VAD)"] - normal_tot["User domain (VAD)"]
-    core_periph = (dft_tot["CVE2 Core"] + dft_tot["Peripherals & Others"]
-                   - normal_tot["CVE2 Core"] - normal_tot["Peripherals & Others"])
+    bank = [bist[k] + dft_tot[c] - normal_tot[c] for k, c in (("bank0", "SRAM Bank 1"), ("bank1", "SRAM Bank 2"))]
+    bank_pct = [100 * a / normal_tot[c] for a, c in zip(bank, ("SRAM Bank 1", "SRAM Bank 2"))]
+    vad_pct = [100 * bist[k] / VAD_MACRO_UM2 for k in ("vad0", "vad1")]
+    vad_regs = dft_tot["User domain (VAD)"] - normal_tot["User domain (VAD)"]
+    xbar = dft_tot["OBI cuts / JTAG isolation"] - normal_tot["OBI cuts / JTAG isolation"]
 
-    # (group, label, added µm², base µm² or None, base name, color)
+    def pct_txt(ps):
+        lo, hi = min(ps), max(ps)
+        return f"+{lo:.1f} %" if round(lo, 1) == round(hi, 1) else f"+{lo:.1f} to {hi:.1f} %"
+
+    # (feature, what it gives you, added % of its block, value label, block name, color)
     rows = [
-        ("Memories: March MBIST", "Main SRAM bank 0  (256x64)", bist["bank0"] + bank_if["bank0"],
-         normal_tot["SRAM Bank 1"], "of the bank", COLORS["SRAM bank 0"]),
-        ("", "Main SRAM bank 1  (256x64)", bist["bank1"] + bank_if["bank1"],
-         normal_tot["SRAM Bank 2"], "of the bank", COLORS["SRAM bank 1"]),
-        ("", "VAD frame SRAM 0  (512x32)", bist["vad0"], VAD_MACRO_UM2, "of the SRAM", COLORS["User domain (VAD)"]),
-        ("", "VAD frame SRAM 1  (512x32)", bist["vad1"], VAD_MACRO_UM2, "of the SRAM", COLORS["User domain (VAD)"]),
-        ("Interconnect", "OBI JTAG isolation + sub access",
-         dft_tot["OBI cuts / JTAG isolation"] - normal_tot["OBI cuts / JTAG isolation"],
-         interconnect_orig, "of crossbar + cuts", COLORS["OBI cuts (+ JTAG isolation & access)"]),
-        ("Chip IO", "Boundary scan  (40 cells)", dft_tot["Boundary scan"], ORIG_TOTAL, "of the chip",
-         COLORS["Boundary scan"]),
-        ("Other changes", "VAD: SRAM debug + observability regs", vad_rest, None, "", COLORS["User domain (VAD)"]),
-        ("", "Core + peripherals", core_periph, None, "", NEUTRAL),
+        ("Boundary scan", "Test every pin and board connection over JTAG",
+         100 * dft_tot["Boundary scan"] / PAD_RING_UM2,
+         f"+{100 * dft_tot['Boundary scan'] / PAD_RING_UM2:.1f} %   ({kge(dft_tot['Boundary scan']):.1f} kGE)",
+         "IO pad ring", COLORS["Boundary scan"]),
+        ("March MBIST: main SRAM", "Full-speed self-test of each bank from one register write",
+         max(bank_pct), f"{pct_txt(bank_pct)}   ({kge(bank[0]):.1f} kGE)", "Each SRAM bank", COLORS["SRAM bank 0"]),
+        ("March MBIST: VAD frame SRAM", "The same self-test for the audio frame memories",
+         max(vad_pct), f"{pct_txt(vad_pct)}   ({kge(bist['vad0']):.1f} kGE)", "Each VAD frame SRAM",
+         COLORS["User domain (VAD)"]),
+        ("VAD debug + observability registers", "See and drive the VAD internals: +11 points fault coverage",
+         100 * vad_regs / normal_tot["User domain (VAD)"],
+         f"+{100 * vad_regs / normal_tot['User domain (VAD)']:.1f} %   ({kge(vad_regs):.1f} kGE)",
+         "VAD subsystem", COLORS["User domain (VAD)"]),
+        ("Crossbar isolation", "Test the interconnect alone; reach any memory over JTAG",
+         100 * xbar / interconnect_orig, f"+{100 * xbar / interconnect_orig:.1f} %   ({kge(xbar):.1f} kGE)",
+         "Crossbar + cuts", COLORS["OBI cuts (+ JTAG isolation & access)"]),
     ]
-    total = sum(r[2] for r in rows)
-    assert abs(total - (OURS_TOTAL - ORIG_TOTAL)) < 1
 
-    # y positions, with a gap before each group
-    ys, y = [], 0.0
-    for g, *_ in rows:
-        if g and ys:
-            y += 0.55
-        ys.append(-y)
-        y += 1
-
-    fig, ax = plt.subplots(figsize=(14, 7.2))
-    vals = [kge(r[2]) for r in rows]
-    ax.barh(ys, vals, height=0.66, color=[r[5] for r in rows], edgecolor=SURFACE, linewidth=2)
-    for yy, v, (g, label, a, base, bname, _) in zip(ys, vals, rows):
-        txt = f"+{v:.2f} kGE" if v < 1.5 else f"+{v:.1f} kGE"
-        if base:
-            txt += f"   ·   +{a / base * 100:.1f} % {bname}"
-        if v > 8:     # long bar: label inside, so it is not cut off at the right edge
-            ax.text(v - 0.15, yy, txt, va="center", ha="right", fontsize=12.5, color="white", fontweight="bold")
-        else:
-            ax.text(v + 0.15, yy, txt, va="center", ha="left", fontsize=12.5, color=INK)
-        if g:
-            ax.text(-0.02, yy + 0.62, g, transform=ax.get_yaxis_transform(), ha="right", va="center",
-                    fontsize=12.5, fontweight="bold", color=INK2)
-    ax.set_yticks(ys, [r[1] for r in rows], fontsize=12.5)
-    ax.set_ylim(min(ys) - 0.7, 1.0)
-    ax.set_xlim(0, 13.5)
-    ax.set_xlabel("Area added vs Original Croc (kGE)", color=INK2)
-    style_axis(ax)
-    ax.set_title(f"Area overhead per block:  +{kge(total):.1f} kGE in total  "
-                 f"(+{total / ORIG_TOTAL * 100:.1f} % of the chip)",
-                 fontsize=18, fontweight="bold", color=INK, loc="left", pad=14)
-    fig.tight_layout(rect=(0.03, 0, 1, 1))
+    fig, ax = plt.subplots(figsize=(14, 5.6))
+    ys = [-1.25 * k for k in range(len(rows))]
+    h = 0.5
+    for y, (name, gain, pct, val, block, col) in zip(ys, rows):
+        ax.barh(y, 100, height=h, color=GRID, edgecolor=SURFACE, linewidth=2)
+        ax.barh(y, pct, left=100, height=h, color=col, edgecolor=SURFACE, linewidth=2)
+        ax.text(3, y, block, va="center", ha="left", fontsize=11.5, color=INK2)
+        ax.text(100 + pct + 1.5, y, val, va="center", ha="left", fontsize=13, fontweight="bold", color=INK)
+        ax.text(-3, y, name, va="center", ha="right", fontsize=13.5, fontweight="bold", color=INK)
+    ax.set_xlim(0, 168)
+    ax.set_ylim(ys[-1] - 0.8, 0.8)
+    ax.axis("off")
+    ax.set_title("What each test feature costs, relative to the block it is part of", fontsize=18,
+                 fontweight="bold", color=INK, loc="left", x=-0.42, pad=14)
+    from matplotlib.patches import Patch
+    ax.legend(handles=[Patch(facecolor=GRID, label="Block as it was (100 %)"),
+                       Patch(facecolor=NEUTRAL, label="Added by the feature")],
+              loc="lower right", bbox_to_anchor=(1.0, -0.06), ncol=2, frameon=False, fontsize=11.5)
+    fig.subplots_adjust(left=0.30, right=0.98, top=0.88, bottom=0.08)
     fig.savefig(f"{OUT}/area_overhead.png", dpi=200)
     fig.savefig(f"{OUT}/area_overhead.svg")
 

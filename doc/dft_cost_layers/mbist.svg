@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="1420" viewBox="0 0 2000 1420">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#000"/></marker>
+<marker id="t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#00897b"/></marker>
+<marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#93005f"/></marker>
+</defs>
+<rect x="389.0" y="728.2" width="78.0" height="52.9" fill="#00897b" fill-opacity="1" stroke="none" stroke-width="0"/>
+<text x="428.0" y="742.6" font-family="DejaVu Sans Condensed, DejaVu Sans, Arial Narrow, Arial, sans-serif" font-size="19" fill="#fff" text-anchor="middle" font-weight="bold" dominant-baseline="central">MBIST</text>
+<text x="428.0" y="766.6" font-family="DejaVu Sans Condensed, DejaVu Sans, Arial Narrow, Arial, sans-serif" font-size="19" fill="#fff" text-anchor="middle" font-weight="bold" dominant-baseline="central">regs</text>
+<rect x="1039.0" y="788.0" width="140.0" height="40.0" fill="#00897b" fill-opacity="1" stroke="none" stroke-width="0"/>
+<text x="1109.0" y="808.0" font-family="DejaVu Sans Condensed, DejaVu Sans, Arial Narrow, Arial, sans-serif" font-size="24" fill="#fff" text-anchor="middle" font-weight="bold" dominant-baseline="central">MBIST</text>
+<rect x="1215.0" y="788.0" width="140.0" height="40.0" fill="#00897b" fill-opacity="1" stroke="none" stroke-width="0"/>
+<text x="1285.0" y="808.0" font-family="DejaVu Sans Condensed, DejaVu Sans, Arial Narrow, Arial, sans-serif" font-size="24" fill="#fff" text-anchor="middle" font-weight="bold" dominant-baseline="central">MBIST</text>
+<polyline points="473.0,777.1 507.0,777.1 507.0,1172.0 1490.0,1172.0 1490.0,1040.0 1490.4,1040.0" fill="none" stroke="#00897b" stroke-width="4" stroke-linejoin="miter" stroke-dasharray="3,6"/>
+<polygon points="1503.0,1040.0 1489.0,1047.0 1489.0,1033.0" fill="#00897b"/>
+<polyline points="1197.0,1172.0 1197.0,1117.5" fill="none" stroke="#00897b" stroke-width="4" stroke-linejoin="miter" stroke-dasharray="3,6"/>
+<polygon points="1197.0,1104.9 1204.0,1118.9 1190.0,1118.9" fill="#00897b"/>
+</svg>

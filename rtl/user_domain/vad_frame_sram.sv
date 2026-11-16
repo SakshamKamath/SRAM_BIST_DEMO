@@ -12,7 +12,8 @@ module vad_frame_sram (
     input  logic        read_enable_i,
     input  logic [8:0]  addr_i,
     input  logic [15:0] data_i,
-    output logic [15:0] data_o,
+    output logic [15:0] data_o,         // read data, registered once more (one cycle later)
+    output logic [15:0] data_raw_o,     // read data straight from the macro (CPU debug read)
 
     // MBIST control and status (from/to soc_ctrl_regs)
     input  logic        mbist_start_i,
@@ -79,6 +80,17 @@ RM_IHPSG13_1P_512x32_c2_bm_bist u_frame_sram (
     .A_BIST_BM   (march_bitmask)
 );
 
-assign data_o = macro_data[15:0];
+// Testability: the macro is a black box for ATPG, so logic fed straight by its output cannot be
+// controlled. This scan register sits right after the macro: the bank read mux and the whole DSP
+// datapath (squarer, energy adder, zero-crossing logic) now start from a scan flip-flop.
+logic [15:0] data_q;
+
+always_ff @(posedge clk_i or negedge rst_ni) begin
+    if (!rst_ni) data_q <= '0;
+    else         data_q <= macro_data[15:0];
+end
+
+assign data_o     = data_q;
+assign data_raw_o = macro_data[15:0];
 
 endmodule

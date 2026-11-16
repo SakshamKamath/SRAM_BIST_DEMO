@@ -123,6 +123,7 @@ module tb_croc_soc #(
   /////////////////
 
   logic [31:0] tb_data;
+  int unsigned mbist_fails;
 
   initial begin
     $timeformat(-9, 0, "ns", 12); // 1: scale (ns=-9), 2: decimals, 3: suffix, 4: print-field width
@@ -132,6 +133,13 @@ module tb_croc_soc #(
 
     // init jtag
     i_vip.jtag_init();
+
+    // optional power-on March test of all MBIST macros (+boot_mbist): erases them, so it
+    // runs before anything is written to SRAM
+    if ($test$plusargs("boot_mbist")) begin
+      i_vip.jtag_boot_mbist(mbist_fails);
+      if (mbist_fails) $error("@%t | [MBIST] %0d macro(s) failed the power-on test", $time, mbist_fails);
+    end
 
     // write test value to sram
     i_vip.jtag_write_reg32(SramBaseAddr, 32'h1234_5678, 1'b1);

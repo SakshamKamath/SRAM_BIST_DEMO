@@ -544,7 +544,7 @@ module tb_croc_chip #(
   // obi_jtag TAP instruction XcnctIsolation (IR 1): the OBI cuts around the main crossbar
   // and the crossbar itself run on TCK, the cuts form one scan chain, and the crossbar
   // address map comes from a JTAG register. DR chain (TDI -> TDO) in the obi_jtag TAP:
-  //   isolation register (addr map, en_default_idx, default_idx) -> TDO stage ->
+  //   isolation register (programmable address-map bits, default_idx) -> TDO stage ->
   //   cuts at managers 0..3 (A, R) -> cuts at subordinates 0..4 (A, R)
   // Each cut register cell is {valid, channel data}, data bit 0 next to TDO; valid is req
   // (A channel) or rvalid (R channel). Update drives the cells for one TCK cycle (a step):
@@ -566,14 +566,18 @@ module tb_croc_chip #(
   localparam logic [ObiIrWidth-1:0] ObiXcnct  = 1;
   localparam logic [ObiIrWidth-1:0] ObiSubAcc = 2;   // isolation + transactions to subordinates
 
-  // Same layout as xcnct_isol_misc_t in obi_jtag_top
+  // Crossbar configuration as the tests see it: full address rules and the default indices.
+  // The isolation register (xcnct_isol_misc_t in obi_jtag_top) holds only the bits of each rule
+  // set in croc_pkg::XbarRuleProgMask, then the default indices; see obi_isol_bits.
   typedef struct packed {
     croc_pkg::addr_map_rule_t [XbarRules-1:0]                       addrmap;
-    logic [XbarMgrs-1:0]                                            en_default_idx;
     logic [XbarMgrs-1:0][cf_math_pkg::idx_width(XbarSubs)-1:0]      default_idx;
   } xbar_isol_t;
 
-  localparam int unsigned IsolW       = $bits(xbar_isol_t);
+  localparam logic [$bits(croc_pkg::addr_map_rule_t)-1:0] RuleMask = croc_pkg::XbarRuleProgMask;
+  localparam int unsigned RuleProgW   = $countones(RuleMask);
+  localparam int unsigned DefIdxW     = XbarMgrs * cf_math_pkg::idx_width(XbarSubs);
+  localparam int unsigned IsolW       = XbarRules * RuleProgW + DefIdxW;
   localparam int unsigned MgrCutW     = MgrA + MgrR + 2 * CellHs;
   localparam int unsigned SubCutW     = SubA + SubR + 2 * CellHs;
   localparam int unsigned CutsW       = XbarMgrs * MgrCutW + XbarSubs * SubCutW;
@@ -606,9 +610,30 @@ module tb_croc_chip #(
     return ObiAfter + CutsW - off - w;
   endfunction
 
+  // What the isolation register holds for isol: {rule N-1 .. rule 0, default_idx}, each rule
+  // reduced to its programmable bits (LSB first). The other rule bits must match CrocAddrMap.
+  function automatic logic [IsolW-1:0] obi_isol_bits(input xbar_isol_t isol);
+    logic [IsolW-1:0] bits;
+    int unsigned k;
+    bits = '0;
+    bits[DefIdxW-1:0] = isol.default_idx;
+    k = DefIdxW;
+    for (int r = 0; r < XbarRules; r++) begin
+      for (int b = 0; b < $bits(croc_pkg::addr_map_rule_t); b++) begin
+        if (RuleMask[b]) begin
+          bits[k] = isol.addrmap[r][b];
+          k++;
+        end else if (isol.addrmap[r][b] !== croc_pkg::CrocAddrMap[r][b]) begin
+          $error("rule %0d bit %0d cannot be set over JTAG", r, b);
+        end
+      end
+    end
+    return bits;
+  endfunction
+
   function automatic obi_vec_t obi_new_vec(input xbar_isol_t isol);
     obi_vec_t v = new[ObiChainLen];
-    logic [IsolW-1:0] isol_bits = isol;
+    logic [IsolW-1:0] isol_bits = obi_isol_bits(isol);
     foreach (v[i]) v[i] = 1'b0;
     for (int b = 0; b < IsolW; b++) v[ObiIsolPos + b] = isol_bits[b];
     return v;
@@ -638,7 +663,6 @@ module tb_croc_chip #(
   function automatic xbar_isol_t obi_default_isol();
     xbar_isol_t isol;
     isol.addrmap        = croc_pkg::CrocAddrMap;
-    isol.en_default_idx = '1;                       // as croc_domain
     isol.default_idx    = '0;
     return isol;
   endfunction
@@ -875,15 +899,23 @@ module tb_croc_chip #(
   logic [31:0] tb_data;
   bit bscan_test;
   bit obi_jtag_test;
+  bit boot_mbist;
+  int unsigned mbist_fails;
 
   initial begin
     $timeformat(-9, 0, "ns", 12);
     bscan_test    = $test$plusargs("bscan_test");
     obi_jtag_test = $test$plusargs("obi_jtag_test");
+    boot_mbist    = $test$plusargs("boot_mbist");
 
     #ClkPeriodSys;
 
     i_vip.jtag_init();
+    // Power-on March test of all MBIST macros: erases them, so before anything touches SRAM
+    if (boot_mbist) begin
+      i_vip.jtag_boot_mbist(mbist_fails);
+      if (mbist_fails) $error("@%t | [MBIST] %0d macro(s) failed the power-on test", $time, mbist_fails);
+    end
     if (bscan_test)    bs_part_a();
     if (obi_jtag_test) begin
       obi_test();

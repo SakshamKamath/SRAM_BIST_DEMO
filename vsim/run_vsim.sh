@@ -67,6 +67,7 @@ Options:
     --plusarg +ARG      Extra simulator plusarg for --run / --run-gui (repeatable), e.g.
                         --plusarg +bscan_test    (boundary-scan test, tb_croc_chip + test_bscan.hex)
                         --plusarg +obi_jtag_test (OBI crossbar JTAG isolation test, tb_croc_chip)
+                        --plusarg +boot_mbist    (JTAG March-tests all MBIST macros before loading)
     --flist             Regenerate compile script reading sources (compile_rtl.tcl, compile_netlist.tcl)
     --build             Compile Croc RTL in VSIM
     --build-netlist     Compile Croc post-synthesis netlist in VSIM

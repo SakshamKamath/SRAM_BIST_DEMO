@@ -44,6 +44,11 @@ int main(void)
 {
     uint32_t st;
 
+    // crt0 does not clear .bss: set the handler's variables before any interrupt can fire
+    irq_count  = 0;
+    irq_cause  = 0;
+    irq_status = 0;
+
     // 1) Trigger with the VAD interrupt disabled: flag set, line low everywhere
     VAD_REG(VAD_SRAM_CTRL)   = 0;
     VAD_REG(VAD_SRAM_STATUS) = VAD_STAT_SPEECH;

@@ -113,6 +113,25 @@ package croc_pkg;
   // +1 for additional OBI error
   localparam int unsigned NumXbarSubordinates = $size(CrocAddrMap) + 1;
 
+  /// Bits of a main-crossbar address rule the JTAG crossbar test can set: the index bits a
+  /// subordinate index needs, and the address bits that are 1 in the start or end address of
+  /// any rule (these are the bits the decoder uses to tell the regions apart). Every other bit
+  /// is 0 in all rules and stays hard-wired.
+  function automatic logic [$bits(addr_map_rule_t)-1:0] xbar_rule_prog_mask();
+    addr_map_rule_t m;
+    logic [31:0]    addr_bits;
+    addr_bits = '0;
+    for (int r = 0; r < $size(CrocAddrMap); r++) begin
+      addr_bits |= CrocAddrMap[r].start_addr | CrocAddrMap[r].end_addr;
+    end
+    m.idx        = 4'((1 << cf_math_pkg::idx_width(NumXbarSubordinates)) - 1);
+    m.start_addr = addr_bits;
+    m.end_addr   = addr_bits;
+    return m;
+  endfunction
+
+  localparam logic [$bits(addr_map_rule_t)-1:0] XbarRuleProgMask = xbar_rule_prog_mask();
+
   /// Connectivity matrix for the main crossbar [NumXbarManagers-1:0][NumXbarSubordinates-1:0]
   /// Default is fully connected. If you use the iDMA you may want to reduce this
   /// to reduce routing and improve timing for your specific application.

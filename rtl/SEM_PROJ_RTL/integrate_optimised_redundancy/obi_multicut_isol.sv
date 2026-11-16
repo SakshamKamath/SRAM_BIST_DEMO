@@ -33,6 +33,9 @@ module obi_multicut_isol #(
     parameter int unsigned       NumAddrRules       = 32'd0,
     /// The address map rule type.
     parameter type               addr_map_rule_t    = logic,
+    /// Bits of an address rule that can be set over JTAG in isolation (1 = from JTAG);
+    /// the others keep their value from addr_map_i. Default: every bit.
+    parameter logic [$bits(addr_map_rule_t)-1:0] RuleProgMask = '1,
     /// Bypass enable for request side cuts.
     parameter bit [NumSbrPorts-1:0] BypassReqSbr    = '0,
     /// Bypass enable for response side cuts.
@@ -84,6 +87,35 @@ module obi_multicut_isol #(
 
 
 localparam int IsolBitWidth = $bits(xcnct_isol_misc_t);
+localparam int unsigned RuleW        = $bits(addr_map_rule_t);
+localparam int unsigned RuleProgBits = $countones(RuleProgMask);
+
+// The isolation register holds only the programmable bits of each rule (RuleProgMask), packed
+// LSB first; the other bits come from addr_map_i.
+function automatic logic [RuleProgBits-1:0] rule_pack(input logic [RuleW-1:0] rule);
+  int unsigned k;
+  k         = 0;
+  rule_pack = '0;
+  for (int unsigned b = 0; b < RuleW; b++) begin
+    if (RuleProgMask[b]) begin
+      rule_pack[k] = rule[b];
+      k++;
+    end
+  end
+endfunction
+
+function automatic logic [RuleW-1:0] rule_unpack(input logic [RuleW-1:0]        fixed,
+                                                 input logic [RuleProgBits-1:0] prog);
+  int unsigned k;
+  k           = 0;
+  rule_unpack = fixed;
+  for (int unsigned b = 0; b < RuleW; b++) begin
+    if (RuleProgMask[b]) begin
+      rule_unpack[b] = prog[k];
+      k++;
+    end
+  end
+endfunction
 
 xcnct_isol_misc_t xcnct_isol_misc_d, xcnct_isol_misc_q;
 
@@ -104,11 +136,10 @@ always_comb begin
     if(update_dr_i) xcnct_isol_misc_d = xcnct_isol_miscbus_i;
   end
   else begin
-    xcnct_isol_misc_d = xcnct_isol_misc_t'{
-                                            addrmap        : addr_map_i,
-                                            en_default_idx : en_default_idx_i,
-                                            default_idx    : default_idx_i
-                                          };
+    for (int unsigned r = 0; r < NumAddrRules; r++) begin
+      xcnct_isol_misc_d.addrmap[r] = rule_pack(addr_map_i[r]);
+    end
+    xcnct_isol_misc_d.default_idx = default_idx_i;
   end
 
 end
@@ -201,8 +232,11 @@ for (genvar j = 0; j < NumMgrPorts; j++) begin : gen_mgr_cuts
 
 // Output Assignments
 
-assign addr_map_o       = xcnct_isol_misc_q.addrmap;
-assign en_default_idx_o = xcnct_isol_misc_q.en_default_idx;
+for (genvar r = 0; r < NumAddrRules; r++) begin : gen_addr_map
+  assign addr_map_o[r] = addr_map_rule_t'(rule_unpack(addr_map_i[r], xcnct_isol_misc_q.addrmap[r]));
+end
+// Not set over JTAG: with it 0 the decoder picks index 0, which default_idx = 0 also gives
+assign en_default_idx_o = en_default_idx_i;
 assign default_idx_o    = xcnct_isol_misc_q.default_idx;
 
 

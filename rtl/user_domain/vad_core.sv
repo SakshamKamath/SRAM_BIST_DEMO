@@ -30,9 +30,10 @@ module vad_core #(
     output logic [15:0] last_zcr_o
 );
 
-typedef enum logic [1:0] {  
+typedef enum logic [2:0] {
     IDLE,
     READ_WAIT,
+    READ_REG,   // Testability: the SRAM read data passes one more register (see vad_frame_sram)
     PROCESS,
     DECIDE
 } state_e;
@@ -109,6 +110,11 @@ always_comb begin
 
         READ_WAIT: begin
             //wait for 1 cycle for sram to output data
+            state_d = READ_REG;
+        end
+
+        READ_REG: begin
+            // Testability: wait 1 more cycle for the output register; addr_q is unchanged
             state_d = PROCESS;
         end
 

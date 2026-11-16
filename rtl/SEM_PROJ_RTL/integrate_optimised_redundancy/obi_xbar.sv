@@ -50,7 +50,10 @@ module obi_xbar #(
   parameter bit [NumMgrPorts-1:0] BypassRspMgr    = '0,
   /// JTAG crossbar test: 1 = isolation + XcnctSubAccess (obi_jtag_top),
   /// 0 = isolation only (obi_jtag_top_isol)
-  parameter bit                JtagSubAccess   = 1'b1
+  parameter bit                JtagSubAccess   = 1'b1,
+  /// Bits of an address rule that the JTAG crossbar test can set (1 = from JTAG); the others
+  /// keep their value from addr_map_i. Default: every bit.
+  parameter logic [$bits(addr_map_rule_t)-1:0] RuleProgMask = '1
 ) (
   input  logic clk_i,
   input  logic rst_ni,
@@ -115,6 +118,7 @@ module obi_xbar #(
       .NumMaxTrans        (NumMaxTrans),
       .NumAddrRules       (NumAddrRules),
       .addr_map_rule_t    (addr_map_rule_t),
+      .RuleProgMask       (RuleProgMask),
       .BypassReqSbr       (BypassReqSbr),
       .BypassRspSbr       (BypassRspSbr),
       .BypassReqMgr       (BypassReqMgr),
@@ -163,6 +167,7 @@ module obi_xbar #(
       .NumMaxTrans        (NumMaxTrans),
       .NumAddrRules       (NumAddrRules),
       .addr_map_rule_t    (addr_map_rule_t),
+      .RuleProgMask       (RuleProgMask),
       .BypassReqSbr       (BypassReqSbr),
       .BypassRspSbr       (BypassRspSbr),
       .BypassReqMgr       (BypassReqMgr),

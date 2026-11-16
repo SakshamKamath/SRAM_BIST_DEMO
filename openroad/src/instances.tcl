@@ -31,6 +31,16 @@ set bank0_sram0 $SRAM$sram$SRAM_512x32
 set sram {\[1\].i_sram/}
 set bank1_sram0 $SRAM$sram$SRAM_512x32
 
+# VAD frame SRAMs (user domain), found by master so the hierarchy path does not matter;
+# sorted by name: u_bank_0 first
+set vad_srams [list]
+foreach inst [[ord::get_db_block] getInsts] {
+  if { [[$inst getMaster] getName] == "RM_IHPSG13_1P_512x32_c2_bm_bist" } {
+    lappend vad_srams [$inst getName]
+  }
+}
+set vad_srams [lsort $vad_srams]
+
 # JTAG request and response CDCs
 # Goal: Find the async nets and their source and destination cells
 # We only want to constrain paths internal to the CDC and going through the async nets.

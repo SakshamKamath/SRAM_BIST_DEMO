@@ -186,14 +186,14 @@
 <text x="432.0" y="347.0" font-family="DejaVu Sans Condensed, DejaVu Sans, Arial Narrow, Arial, sans-serif" font-size="21" fill="#fff" text-anchor="middle" font-weight="bold" dominant-baseline="central">TAP</text>
 <polyline points="300.0,330.0 365.4,330.0" fill="none" stroke="#00897b" stroke-width="4" stroke-linejoin="miter"/>
 <polygon points="378.0,330.0 364.0,337.0 364.0,323.0" fill="#00897b"/>
-<polyline points="484.0,330.0 722.4,330.0" fill="none" stroke="#00897b" stroke-width="4" stroke-linejoin="miter"/>
+<polyline points="700.0,589.7 700.0,330.0 722.4,330.0" fill="none" stroke="#00897b" stroke-width="4" stroke-linejoin="miter"/>
 <polygon points="735.0,330.0 721.0,337.0 721.0,323.0" fill="#00897b"/>
-<text x="608.0" y="312.0" font-family="DejaVu Sans Condensed, DejaVu Sans, Arial Narrow, Arial, sans-serif" font-size="22" fill="#00897b" text-anchor="middle" font-weight="bold" dominant-baseline="central">JTAG chain</text>
+<text x="560.0" y="386.0" font-family="DejaVu Sans Condensed, DejaVu Sans, Arial Narrow, Arial, sans-serif" font-size="22" fill="#00897b" text-anchor="middle" font-weight="bold" dominant-baseline="central">JTAG chain</text>
 <rect x="651.0" y="589.7" width="722.0" height="14.0" fill="#00897b" fill-opacity="1" stroke="none" stroke-width="0"/>
 <rect x="651.0" y="690.4" width="722.0" height="14.0" fill="#00897b" fill-opacity="1" stroke="none" stroke-width="0"/>
 <rect x="1359.0" y="589.7" width="14.0" height="114.7" fill="#00897b" fill-opacity="1" stroke="none" stroke-width="0"/>
 <text x="1000.0" y="574.0" font-family="DejaVu Sans Condensed, DejaVu Sans, Arial Narrow, Arial, sans-serif" font-size="22" fill="#00897b" text-anchor="middle" font-weight="bold" dominant-baseline="central">isolation cuts</text>
-<polyline points="460.0,375.0 460.0,400.0 630.0,400.0 630.0,640.0 636.4,640.0" fill="none" stroke="#00897b" stroke-width="4" stroke-linejoin="miter" stroke-dasharray="10,6"/>
+<polyline points="460.0,375.0 460.0,400.0 630.0,400.0 630.0,640.0 636.4,640.0" fill="none" stroke="#00897b" stroke-width="4" stroke-linejoin="miter"/>
 <polygon points="649.0,640.0 635.0,647.0 635.0,633.0" fill="#00897b"/>
 <polyline points="196.0,315.0 137.0,315.0 137.0,152.0 1867.0,152.0 1867.0,1272.0 137.0,1272.0 137.0,345.0 181.4,345.0" fill="none" stroke="#00897b" stroke-width="4" stroke-linejoin="miter" stroke-dasharray="10,6"/>
 <polygon points="194.0,345.0 180.0,352.0 180.0,338.0" fill="#00897b"/>
@@ -283,12 +283,12 @@
 <polyline points="1000.0,126.0 1000.0,134.0" fill="none" stroke="#93005f" stroke-width="4" stroke-linejoin="miter"/>
 <polyline points="1103.5,126.0 1103.5,134.0" fill="none" stroke="#93005f" stroke-width="4" stroke-linejoin="miter"/>
 <polyline points="689.4,134.0 1103.5,134.0" fill="none" stroke="#93005f" stroke-width="4" stroke-linejoin="miter"/>
-<polyline points="862.0,153.3 862.0,257.5" fill="none" stroke="#93005f" stroke-width="5" stroke-linejoin="miter"/>
+<polyline points="862.0,134.0 862.0,257.5" fill="none" stroke="#93005f" stroke-width="5" stroke-linejoin="miter"/>
 <polygon points="862.0,272.8 853.5,255.8 870.5,255.8" fill="#93005f"/>
-<polygon points="862.0,138.0 870.5,155.0 853.5,155.0" fill="#93005f"/>
+<!-- up arrow moved to the separate TDO path below -->
 <polyline points="862.0,205.0 248.0,205.0 248.0,267.7" fill="none" stroke="#93005f" stroke-width="5" stroke-linejoin="miter"/>
 <polygon points="248.0,283.0 239.5,266.0 256.5,266.0" fill="#93005f"/>
-<text x="932.0" y="174.0" font-family="DejaVu Sans Condensed, DejaVu Sans, Arial Narrow, Arial, sans-serif" font-size="34" fill="#93005f" text-anchor="middle" font-weight="bold" dominant-baseline="central">jtag*</text>
+<text x="1020.0" y="178.0" font-family="DejaVu Sans Condensed, DejaVu Sans, Arial Narrow, Arial, sans-serif" font-size="34" fill="#93005f" text-anchor="middle" font-weight="bold" dominant-baseline="central">jtag*</text>
 <polyline points="149.0,786.5 155.0,786.5" fill="none" stroke="#93005f" stroke-width="4" stroke-linejoin="miter"/>
 <polyline points="149.0,863.1 155.0,863.1" fill="none" stroke="#93005f" stroke-width="4" stroke-linejoin="miter"/>
 <polyline points="155.0,786.5 155.0,863.1" fill="none" stroke="#93005f" stroke-width="4" stroke-linejoin="miter"/>
@@ -325,4 +325,8 @@
 <text x="845.0" y="1495.0" font-family="DejaVu Sans Condensed, DejaVu Sans, Arial Narrow, Arial, sans-serif" font-size="24" fill="#000" text-anchor="start" font-weight="normal" dominant-baseline="central">scan chain (TCK)</text>
 <polyline points="1120.0,1495.0 1190.0,1495.0" fill="none" stroke="#00897b" stroke-width="4" stroke-linejoin="miter" stroke-dasharray="3,6"/>
 <text x="1205.0" y="1495.0" font-family="DejaVu Sans Condensed, DejaVu Sans, Arial Narrow, Arial, sans-serif" font-size="24" fill="#000" text-anchor="start" font-weight="normal" dominant-baseline="central">MBIST control (SoC Regs)</text>
+<text x="258.0" y="244.0" font-family="DejaVu Sans Condensed, DejaVu Sans, Arial Narrow, Arial, sans-serif" font-size="22" fill="#00897b" text-anchor="start" font-weight="bold" dominant-baseline="central">TDI in</text>
+<text x="944.0" y="236.0" font-family="DejaVu Sans Condensed, DejaVu Sans, Arial Narrow, Arial, sans-serif" font-size="22" fill="#00897b" text-anchor="start" font-weight="bold" dominant-baseline="central">TDO out</text>
+<polyline points="930.0,275.0 930.0,153.3" fill="none" stroke="#00897b" stroke-width="5" stroke-linejoin="miter"/>
+<polygon points="930.0,136.0 938.5,153.0 921.5,153.0" fill="#00897b"/>
 </svg>
