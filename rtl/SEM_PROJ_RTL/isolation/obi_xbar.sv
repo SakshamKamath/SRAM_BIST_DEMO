@@ -5,7 +5,7 @@
 // Michael Rogenmoser <michaero@iis.ee.ethz.ch>
 
 /// An OBI crossbar interconnect, with an OBI cut on every port for JTAG isolation
-/// (obi_jtag_top).
+/// (obi_jtag_top). With IsolEnable = 0 it is the plain crossbar.
 module obi_xbar #(
   /// The OBI configuration for the subordinate ports (input ports).
   parameter obi_pkg::obi_cfg_t SbrPortObiCfg      = obi_pkg::ObiDefaultConfig,
@@ -49,6 +49,8 @@ module obi_xbar #(
   parameter bit [NumMgrPorts-1:0] BypassReqMgr    = '0,
   /// Bypass the response cut of each manager port.
   parameter bit [NumMgrPorts-1:0] BypassRspMgr    = '0,
+  /// 0: no block isolation; no cuts and no TAP, TDI goes straight to TDO
+  parameter bit                IsolEnable      = 1'b1,
   /// JTAG crossbar test: 1 = isolation + XcnctSubAccess (obi_jtag_top),
   /// 0 = isolation only (obi_jtag_top_isol)
   parameter bit                JtagSubAccess   = 1'b1,
@@ -97,7 +99,18 @@ module obi_xbar #(
   // JTAG isolation around the crossbar. jtag_sub_access is 0 in the isolation-only variant.
   logic jtag_sub_access;
 
-  if (JtagSubAccess) begin : gen_jtag
+  if (!IsolEnable) begin : gen_no_isol
+    assign tdo_o                  = tdi_i;
+    assign jtag_sub_access        = 1'b0;
+    assign xbar_clk               = clk_i;
+    assign cut_out_sbr_ports_req  = sbr_ports_req_i;
+    assign sbr_ports_rsp_o        = cut_in_sbr_ports_rsp;
+    assign mgr_ports_req_o        = cut_in_mgr_ports_req;
+    assign cut_out_mgr_ports_rsp  = mgr_ports_rsp_i;
+    assign cut_out_addr_map       = addr_map_i;
+    assign cut_out_en_default_idx = en_default_idx_i;
+    assign cut_out_default_idx    = default_idx_i;
+  end else if (JtagSubAccess) begin : gen_jtag
     obi_jtag_top #(
       .SbrPortObiCfg      (SbrPortObiCfg),
       .MgrPortObiCfg      (MgrPortObiCfg),

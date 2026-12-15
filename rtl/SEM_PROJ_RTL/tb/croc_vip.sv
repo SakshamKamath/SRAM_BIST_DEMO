@@ -68,15 +68,16 @@ module croc_vip #(
   localparam dm::sbcs_t JtagInitSbcs = dm::sbcs_t'{
     sbautoincrement: 1'b1, sbreadondata: 1'b1, sbaccess: 3, default: '0};
 
-  localparam ObiJtagIrWidth    = 3;
-  localparam MemJtagIrWidth    = 0;
-  localparam IrWidthBeforeDMI  = ObiJtagIrWidth + MemJtagIrWidth + ExtraIrLenBefore;
+  // Crossbar TAP (IR 2, registered TDO): only there with block isolation
+  localparam ObiJtagIrWidth    = croc_pkg::BlockIsolEnable ? 3 : 0;
+  localparam ObiJtagDrBits     = croc_pkg::BlockIsolEnable ? 2 : 0;
+  localparam IrWidthBeforeDMI  = ObiJtagIrWidth + ExtraIrLenBefore;
 
   riscv_dbg_simple #(
     .IrLength     ( 5                 ),
     .IrLenBefore  ( IrWidthBeforeDMI  ), // sum of IR lengths of TAPs before croc in the chain
     .IrLenAfter   ( 0              ), // sum of IR lengths of TAPs after croc in the chain
-    .DrBitsBefore ( 2 + ExtraDrBitsBefore ), // count of TAPs before DMI (1 bypass bit each)
+    .DrBitsBefore ( ObiJtagDrBits + ExtraDrBitsBefore ), // bypass bits of the TAPs before DMI
     .DrBitsAfter  ( 0              ), // count of TAPs after DMI (1 bypass bit each)
     .TA       ( TApplJtag ),
     .TT       ( TTestJtag )
@@ -309,6 +310,11 @@ module croc_vip #(
     automatic int unsigned polls = 0;
     logic [31:0] status, entry;
 
+    num_fail = 0;
+    if (!croc_pkg::MbistEnable) begin
+      $display("@%t | [MBIST] Skipped: MbistEnable = 0", $time);
+      return;
+    end
     $display("@%t | [MBIST] Power-on March test of %0d macros", $time, NumMacros);
     jtag_write_reg32(VadSramCtrl, 32'h1);     // SRAM_CTRL.DBG_EN: VAD keeps off its frame SRAMs
     jtag_write_reg32(StartAddr, 32'(all));    // start all macros in parallel

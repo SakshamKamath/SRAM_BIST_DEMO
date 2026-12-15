@@ -103,7 +103,7 @@ module croc_chip import croc_pkg::*; #() (
     logic [GpioCount-1:0] core_gpio_out_en_o; // Output enable signal; 0 -> input, 1 -> output
 
 
-    // ---------------- Boundary scan ----------------
+    // ---------------- Boundary scan (BndScanEnable in croc_pkg) ----------------
 
     wire [GpioCount-1:0] gpio_io_bus = {
     gpio31_io, gpio30_io, gpio29_io, gpio28_io, gpio27_io, gpio26_io, gpio25_io, gpio24_io,
@@ -159,37 +159,47 @@ module croc_chip import croc_pkg::*; #() (
     end
 
     logic [GpioCount-1:0] core_gpio_i;
-    // The pad's c2p_en decides which direction is used
-    for (genvar i = 0; i < GpioCount; i++) begin : gen_gpio_unpack
-      assign core_gpio_i[i]       = pad_from_bndscan[GpioOfs+i].p2c;
-      assign soc_gpio_o[i]        = pad_from_bndscan[GpioOfs+i].c2p;
-    end
 
 
     // Chip JTAG chain: TDI -> boundary scan -> croc_soc (crossbar TAP, debug TAP) -> TDO
     logic daisy_scan_chain;
 
-    bndscan_jtag_top #(
-    .NumIOPads ( BndScanPadCount ),
-    .IrWidth   ( 4               ),
-    .PadType_t ( pad_signal_t    ),
-    .PadDir_t  ( pad_dir_t       )
-  ) i_bndscan_jtag_top (
-    .clk_i      ( soc_clk_i         ),
-    .rst_ni     ( soc_rst_ni        ),
-    .testmode_i ( soc_testmode_i    ),
+    if (BndScanEnable) begin : gen_bndscan
+      bndscan_jtag_top #(
+        .NumIOPads ( BndScanPadCount ),
+        .IrWidth   ( 4               ),
+        .PadType_t ( pad_signal_t    ),
+        .PadDir_t  ( pad_dir_t       )
+      ) i_bndscan_jtag_top (
+        .clk_i      ( soc_clk_i         ),
+        .rst_ni     ( soc_rst_ni        ),
+        .testmode_i ( soc_testmode_i    ),
 
-    // JTAG pins
-    .trst_ni    ( soc_jtag_trst_ni  ),
-    .tclk_i     ( soc_jtag_tck_i    ),
-    .tdi_i      ( soc_jtag_tdi_i    ),
-    .tms_i      ( soc_jtag_tms_i    ),
-    .tdo_o      ( daisy_scan_chain  ),
+        // JTAG pins
+        .trst_ni    ( soc_jtag_trst_ni  ),
+        .tclk_i     ( soc_jtag_tck_i    ),
+        .tdi_i      ( soc_jtag_tdi_i    ),
+        .tms_i      ( soc_jtag_tms_i    ),
+        .tdo_o      ( daisy_scan_chain  ),
 
-    .PadCfg_i   ( pad_cfg           ),
-    .PadCnct_i  ( pad_to_bndscan    ),
-    .PadCnct_o  ( pad_from_bndscan  )
-  );
+        .PadCfg_i   ( pad_cfg           ),
+        .PadCnct_i  ( pad_to_bndscan    ),
+        .PadCnct_o  ( pad_from_bndscan  )
+      );
+
+      // The pad's c2p_en decides which direction is used
+      for (genvar i = 0; i < GpioCount; i++) begin : gen_gpio_unpack
+        assign core_gpio_i[i] = pad_from_bndscan[GpioOfs+i].p2c;
+        assign soc_gpio_o[i]  = pad_from_bndscan[GpioOfs+i].c2p;
+      end
+
+    end else begin : gen_no_bndscan
+      // No boundary scan: pads connect straight to the core
+      assign daisy_scan_chain = soc_jtag_tdi_i;
+      assign pad_from_bndscan = pad_to_bndscan;
+      assign core_gpio_i      = soc_gpio_i;
+      assign soc_gpio_o       = core_gpio_o;
+    end
 
 
     // ---------------- Pads ----------------

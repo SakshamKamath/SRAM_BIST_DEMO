@@ -18,6 +18,15 @@ module tb_croc_chip #(
 
   localparam int unsigned BndScanIrWidth = 4;   // croc_chip: bndscan_jtag_top IrWidth
 
+  // TAPs present in the chain (croc_pkg DFT configuration). The boundary-scan and crossbar
+  // TAPs register TDO: each adds IR width + 1 IR bits and 2 bits in BYPASS.
+  localparam bit          HasBs    = croc_pkg::BndScanEnable;
+  localparam bit          HasObi   = croc_pkg::BlockIsolEnable;
+  localparam int unsigned BsTapIr  = HasBs  ? BndScanIrWidth + 1 : 0;
+  localparam int unsigned BsTapDr  = HasBs  ? 2 : 0;
+  localparam int unsigned ObiTapIr = HasObi ? 2 + 1 : 0;
+  localparam int unsigned ObiTapDr = HasObi ? 2 : 0;
+
   logic rst_n;
   logic sys_clk;
   logic ref_clk;
@@ -72,8 +81,8 @@ module tb_croc_chip #(
   // The boundary-scan TAP registers TDO, adding one flop: IR 4+1 bits, bypass 1+1 bits.
   croc_vip #(
     .GpioCount         ( GpioCount          ),
-    .ExtraIrLenBefore  ( BndScanIrWidth + 1 ),
-    .ExtraDrBitsBefore ( 2                  )
+    .ExtraIrLenBefore  ( BsTapIr ),
+    .ExtraDrBitsBefore ( BsTapDr )
   ) i_vip (
     .rst_no        ( rst_n    ),
     .sys_clk_o     ( sys_clk  ),
@@ -161,10 +170,10 @@ module tb_croc_chip #(
   localparam int unsigned BsUnused    = 4;
   localparam int unsigned BsGpio      = 8;
 
-  localparam int unsigned IrChainLen  = (BndScanIrWidth + 1) + (2 + 1) + 5;  // 13
-  localparam int unsigned IrBsOfs     = 5 + (2 + 1) + 1;   // bndscan IR bit 0 in the IR stream
-  localparam int unsigned DrAfterBs   = 1 + 2 + 1;         // bndscan TDO stage, obi_jtag, DMI bypass
-  localparam int unsigned BypassChain = 2 + 2 + 1;         // all three TAPs in BYPASS
+  localparam int unsigned IrChainLen  = BsTapIr + ObiTapIr + 5;   // 13 with all TAPs
+  localparam int unsigned IrBsOfs     = 5 + ObiTapIr + 1;        // bndscan IR bit 0 in the IR stream
+  localparam int unsigned DrAfterBs   = 1 + ObiTapDr + 1;        // bndscan TDO stage, obi_jtag, DMI bypass
+  localparam int unsigned BypassChain = BsTapDr + ObiTapDr + 1;  // all TAPs in BYPASS
 
   localparam realtime BsTimeout = 5ms;
 
@@ -203,8 +212,8 @@ module tb_croc_chip #(
     logic wdata[];
     wdata = new[IrChainLen];
     foreach (wdata[i]) wdata[i] = 1'b0;
-    for (int i = 0; i < BndScanIrWidth; i++) wdata[IrBsOfs + i]  = bs_instr[i];
-    for (int i = 0; i < ObiIrWidth; i++)     wdata[IrObiOfs + i] = obi_instr[i];
+    if (HasBs)  for (int i = 0; i < BndScanIrWidth; i++) wdata[IrBsOfs + i]  = bs_instr[i];
+    if (HasObi) for (int i = 0; i < ObiIrWidth; i++)     wdata[IrObiOfs + i] = obi_instr[i];
     i_vip.jtag_dbg.jtag.write_tms(1);   // select DR scan
     i_vip.jtag_dbg.jtag.write_tms(1);   // select IR scan
     i_vip.jtag_dbg.jtag.write_tms(0);   // capture IR
@@ -279,7 +288,7 @@ module tb_croc_chip #(
   endfunction
 
   localparam int unsigned BsOutCells = 6;          // cells 2..7
-  localparam int unsigned BsTapReset = 2 + 2 + 32; // after a TAP reset the DMI TAP selects IDCODE
+  localparam int unsigned BsTapReset = BsTapDr + ObiTapDr + 32; // after a TAP reset the DMI TAP selects IDCODE
 
   // Part A: JTAG only, core still asleep in the bootrom (all GPIOs are inputs)
   task automatic bs_part_a();
@@ -293,7 +302,7 @@ module tb_croc_chip #(
 
     // --- Instructions ---------------------------------------------------------------
     bs_set_ir(BsBypass);
-    bs_check_chain("BYPASS (bndscan 2 + obi_jtag 2 + DMI 1)", BypassChain);
+    bs_check_chain("BYPASS (all TAPs)", BypassChain);
     ok = 1;
     for (int i = 0; i < BndScanIrWidth; i++) if (ir_cap[IrBsOfs + i] !== 1'b0) ok = 0;
     bs_check("IR capture: bndscan IR shifts out 0000 (RTL capture value)", ok);
@@ -312,11 +321,11 @@ module tb_croc_chip #(
                        2**BndScanIrWidth - 1, errs), errs == 0);
 
     bs_set_ir(BsSamplePreload);
-    bs_check_chain("SAMPLE/PRELOAD (BSR 40 + 4 after)", BsrLen + DrAfterBs, 1, bs_idle_vec());
+    bs_check_chain("SAMPLE/PRELOAD (BSR + TAPs after)", BsrLen + DrAfterBs, 1, bs_idle_vec());
     bs_set_ir(BsExtest);
-    bs_check_chain("EXTEST (BSR 40 + 4 after)", BsrLen + DrAfterBs, 1, bs_idle_vec());
+    bs_check_chain("EXTEST (BSR + TAPs after)", BsrLen + DrAfterBs, 1, bs_idle_vec());
     bs_set_ir(BsIntest);
-    bs_check_chain("INTEST (BSR 40 + 4 after)", BsrLen + DrAfterBs, 1, bs_idle_vec());
+    bs_check_chain("INTEST (BSR + TAPs after)", BsrLen + DrAfterBs, 1, bs_idle_vec());
 
     // --- SAMPLE: inputs --------------------------------------------------------------
     bs_set_ir(BsSamplePreload);
@@ -582,7 +591,7 @@ module tb_croc_chip #(
   localparam int unsigned SubCutW     = SubA + SubR + 2 * CellHs;
   localparam int unsigned CutsW       = XbarMgrs * MgrCutW + XbarSubs * SubCutW;
   localparam int unsigned ObiAfter    = 1;                       // DMI bypass
-  localparam int unsigned ObiBefore   = 2;                       // bndscan bypass + TDO stage
+  localparam int unsigned ObiBefore   = BsTapDr;                 // bndscan bypass + TDO stage
   localparam int unsigned ObiChainLen = ObiBefore + IsolW + 1 + CutsW + ObiAfter;
   localparam int unsigned ObiIsolPos  = ObiAfter + CutsW + 1;   // bit 0 of the isolation register
 
@@ -775,23 +784,25 @@ module tb_croc_chip #(
   // the subordinates may see req, and every handshake there is counted on the system clock.
   int unsigned obi_leaks = 0;
   int unsigned obi_sub_hs = 0;
-  always @(posedge i_croc_chip.i_croc_soc.i_croc.i_main_xbar.clk_i) begin
-    if (i_croc_chip.i_croc_soc.i_croc.i_main_xbar.jtag_sub_access)
-      for (int s = 0; s < XbarSubs; s++)
-        if (i_croc_chip.i_croc_soc.i_croc.i_main_xbar.mgr_ports_req_o[s].req === 1'b1 &&
-            i_croc_chip.i_croc_soc.i_croc.i_main_xbar.mgr_ports_rsp_i[s].gnt === 1'b1)
-          obi_sub_hs++;
-  end
-  always @(posedge i_croc_chip.i_croc_soc.i_croc.i_main_xbar.xbar_clk) begin
-    if (i_croc_chip.i_croc_soc.i_croc.i_main_xbar.gen_jtag.i_obi_jtag_top.xcnct_isol_en) begin
-      for (int m = 0; m < XbarMgrs; m++)
-        if (i_croc_chip.i_croc_soc.i_croc.i_main_xbar.sbr_ports_rsp_o[m].gnt !== 1'b0 ||
-            i_croc_chip.i_croc_soc.i_croc.i_main_xbar.sbr_ports_rsp_o[m].rvalid !== 1'b0)
-          obi_leaks++;
-      if (!i_croc_chip.i_croc_soc.i_croc.i_main_xbar.jtag_sub_access)
+  if (HasObi) begin : gen_obi_monitor
+    always @(posedge i_croc_chip.i_croc_soc.i_croc.i_main_xbar.clk_i) begin
+      if (i_croc_chip.i_croc_soc.i_croc.i_main_xbar.jtag_sub_access)
         for (int s = 0; s < XbarSubs; s++)
-          if (i_croc_chip.i_croc_soc.i_croc.i_main_xbar.mgr_ports_req_o[s].req !== 1'b0)
+          if (i_croc_chip.i_croc_soc.i_croc.i_main_xbar.mgr_ports_req_o[s].req === 1'b1 &&
+              i_croc_chip.i_croc_soc.i_croc.i_main_xbar.mgr_ports_rsp_i[s].gnt === 1'b1)
+            obi_sub_hs++;
+    end
+    always @(posedge i_croc_chip.i_croc_soc.i_croc.i_main_xbar.xbar_clk) begin
+      if (i_croc_chip.i_croc_soc.i_croc.i_main_xbar.gen_jtag.i_obi_jtag_top.xcnct_isol_en) begin
+        for (int m = 0; m < XbarMgrs; m++)
+          if (i_croc_chip.i_croc_soc.i_croc.i_main_xbar.sbr_ports_rsp_o[m].gnt !== 1'b0 ||
+              i_croc_chip.i_croc_soc.i_croc.i_main_xbar.sbr_ports_rsp_o[m].rvalid !== 1'b0)
             obi_leaks++;
+        if (!i_croc_chip.i_croc_soc.i_croc.i_main_xbar.jtag_sub_access)
+          for (int s = 0; s < XbarSubs; s++)
+            if (i_croc_chip.i_croc_soc.i_croc.i_main_xbar.mgr_ports_req_o[s].req !== 1'b0)
+              obi_leaks++;
+      end
     end
   end
 
@@ -907,6 +918,14 @@ module tb_croc_chip #(
     bscan_test    = $test$plusargs("bscan_test");
     obi_jtag_test = $test$plusargs("obi_jtag_test");
     boot_mbist    = $test$plusargs("boot_mbist");
+    if (bscan_test && !HasBs) begin
+      $display("@%t | [BSCAN] Skipped: BndScanEnable = 0", $time);
+      bscan_test = 0;
+    end
+    if (obi_jtag_test && !HasObi) begin
+      $display("@%t | [OBI-JTAG] Skipped: BlockIsolEnable = 0", $time);
+      obi_jtag_test = 0;
+    end
 
     #ClkPeriodSys;
 

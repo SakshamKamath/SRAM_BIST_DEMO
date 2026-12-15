@@ -14,6 +14,18 @@ this version instead. The VAD subsystem stays in `rtl/user_domain/`.
 | `jtag/` | TAP controller FSM, shared by the boundary-scan and crossbar TAPs |
 | `tb/` | Testbench helpers: JTAG tasks (`croc_vip`, `jtag_test_simple`) |
 
+## Enabling features
+
+Each feature has a flag in `soc/croc_pkg.sv` (all `1` by default):
+
+| Flag | When `0` |
+|---|---|
+| `MbistEnable` | No March controller; the SRAM BIST port is tied off |
+| `BlockIsolEnable` | Plain crossbar, no cuts; the crossbar TAP leaves the chain |
+| `BndScanEnable` | Pads connect straight to the core; the boundary-scan TAP leaves the chain |
+
+The testbenches follow these flags and skip the tests of a disabled feature.
+
 ## JTAG chain
 
 `TDI -> boundary scan (IR 4) -> crossbar isolation (IR 2) -> debug module -> TDO`

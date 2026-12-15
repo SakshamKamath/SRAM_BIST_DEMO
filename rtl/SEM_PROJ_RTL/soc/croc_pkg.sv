@@ -33,6 +33,19 @@ package croc_pkg;
   localparam bit iDMAEnable = 1'b0;
 
 
+  ///////////////////////
+  // DFT Configuration //
+  ///////////////////////
+  // Each feature can be left out on its own. Its registers or JTAG TAP then disappear.
+
+  /// MBIST: a March BIST controller in every SRAM wrapper, started from soc_ctrl registers
+  localparam bit MbistEnable     = 1'b1;
+  /// Block isolation: JTAG-controlled cuts around the main crossbar (crossbar TAP, IR 2)
+  localparam bit BlockIsolEnable = 1'b1;
+  /// Boundary scan: one scan cell per signal pad in croc_chip (boundary-scan TAP, IR 4)
+  localparam bit BndScanEnable   = 1'b1;
+
+
   //////////////////////////
   // Core Configuration   //
   //////////////////////////

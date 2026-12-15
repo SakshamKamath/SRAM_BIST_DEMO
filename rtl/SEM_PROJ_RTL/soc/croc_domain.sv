@@ -54,6 +54,7 @@ module croc_domain import croc_pkg::*; #(
 );
 
   // JTAG chain inside the domain: TDI -> crossbar TAP -> debug TAP -> TDO
+  // (without block isolation the crossbar passes TDI straight through)
   logic [NumJTAGNodes-1:0] daisy_scan_chain;
   assign jtag_tdo_o = daisy_scan_chain[NumJTAGNodes-1];
 
@@ -457,6 +458,7 @@ module croc_domain import croc_pkg::*; #(
     .NumAddrRules       ( $size(CrocAddrMap)   ),
     .addr_map_rule_t    ( addr_map_rule_t      ),
     .RuleProgMask       ( XbarRuleProgMask     ),
+    .IsolEnable         ( BlockIsolEnable      ),
     .UseIdForRouting    ( 1'b0                 ),
     .Connectivity       ( XbarConnectivity     )
   ) i_main_xbar (
@@ -525,6 +527,7 @@ module croc_domain import croc_pkg::*; #(
       .NumPorts    (  1 ),
       .Latency     (  1 ),
       .FifoDepth   (  2 ), // 2**FifoDepth failing addresses
+      .BistEnable  ( MbistEnable ),
       .BankIdx     (  i )  // used by the fault model (run_vsim.sh --mbist-fault)
     ) i_sram (
       .clk_i,

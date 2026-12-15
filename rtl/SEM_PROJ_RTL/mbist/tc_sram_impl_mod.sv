@@ -35,7 +35,7 @@ module tc_sram_impl #(
   parameter type         impl_out_t   = logic,
   parameter impl_out_t   ImplOutSim   = '0,
   parameter int unsigned FifoDepth    = 32'd2,  // Depth is 2**FifoDepth
-  parameter bit          BistEnable   = 1'b1,
+  parameter bit          BistEnable   = 1'b1,   // 0: no March BIST controller
   parameter int unsigned BankIdx      = 32'd0,  // used only by tc_sram_impl_fault.sv
   // DEPENDENT PARAMETERS, DO NOT OVERWRITE!
   parameter int unsigned AddrWidth    = (NumWords > 32'd1) ? $clog2(NumWords) : 32'd1,
@@ -83,47 +83,48 @@ module tc_sram_impl #(
 
 
   // ---------------- March BIST controller ----------------
-  logic mbist_start, mbist_erraddr_read, march_resume_or_reset;
-
   logic [AddrWidth-1:0] march_addr;
   logic [DataWidth-1:0] march_wdata;
   logic [DataWidth-1:0] march_bitmask;
   logic                 march_memen;
   logic                 march_memwen;
   logic                 march_memren;
-  logic [3:0]           march_status;
   logic                 march_bisten;
-  logic [AddrWidth-1:0] mbist_erraddr;
 
-
-  logic [DataWidth-1:0] march_rdata;
-
-  assign march_rdata = rdata_o;
-
-  assign mbist_status_o = march_status;
-
-
-  march_bist_controller #(
-     .DataWidth(DataWidth),
-     .AddrWidth(AddrWidth),
-     .FifoDepth(FifoDepth)
-  ) u_bist_controller (
-    .tclk_i           (clk_i),
-    .trst_ni          (rst_ni),
-    .start_i          (mbist_start_i       ),
-    .resume_or_reset_i(mbist_resume_i      ),
-    .erraddr_rd_i     (mbist_erraddrread_i ),
-    .status_o         (march_status       ),
-    .bist_en_o        (march_bisten       ),
-    .rdata_i          (march_rdata        ),
-    .memaddr_o        (march_addr         ),
-    .wdata_o          (march_wdata        ),
-    .memen_o          (march_memen        ),
-    .memren_o         (march_memren       ),
-    .memwen_o         (march_memwen       ),
-    .membm_o          (march_bitmask      ),   
-    .mbist_erraddr_o  (mbist_erraddr_o    )
-  );  
+  if (BistEnable) begin : gen_bist
+    march_bist_controller #(
+      .DataWidth ( DataWidth ),
+      .AddrWidth ( AddrWidth ),
+      .FifoDepth ( FifoDepth )
+    ) u_bist_controller (
+      .tclk_i            ( clk_i               ),
+      .trst_ni           ( rst_ni              ),
+      .start_i           ( mbist_start_i       ),
+      .resume_or_reset_i ( mbist_resume_i      ),
+      .erraddr_rd_i      ( mbist_erraddrread_i ),
+      .status_o          ( mbist_status_o      ),
+      .bist_en_o         ( march_bisten        ),
+      .rdata_i           ( rdata_o             ),
+      .memaddr_o         ( march_addr          ),
+      .wdata_o           ( march_wdata         ),
+      .memen_o           ( march_memen         ),
+      .memren_o          ( march_memren        ),
+      .memwen_o          ( march_memwen        ),
+      .membm_o           ( march_bitmask       ),
+      .mbist_erraddr_o   ( mbist_erraddr_o     )
+    );
+  end else begin : gen_no_bist
+    // No BIST: the macro's BIST port is tied off, the status reads 0
+    assign march_bisten    = 1'b0;
+    assign march_addr      = '0;
+    assign march_wdata     = '0;
+    assign march_bitmask   = '0;
+    assign march_memen     = 1'b0;
+    assign march_memwen    = 1'b0;
+    assign march_memren    = 1'b0;
+    assign mbist_status_o  = '0;
+    assign mbist_erraddr_o = '0;
+  end
 
 
   // Generate desired cuts
