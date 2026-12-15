@@ -1,5 +1,5 @@
 # Click-driven PowerPoint slides for the JTAG interconnect (crossbar) isolation, same style as
-# march_pptx.py. Follows rtl/SEM_PROJ_RTL/integrate_optimised_redundancy/obi_jtag_* and the
+# march_pptx.py. Follows rtl/SEM_PROJ_RTL/isolation/obi_jtag_* and the
 # +obi_jtag_test checks in rtl/test/tb_croc_chip.sv.
 #   slide 1: how isolation helps debugging (cards, one per click)
 #   slide 2: animation: isolate, daisy chain, shift / update / capture a request and a response, map, release

@@ -58,7 +58,7 @@ Options:
                         since compile_rtl.tcl needs them either way.
     --mbist-fault       Build with tc_sram_impl_fault.sv + the SRAM fault model instead of
                         tc_sram_impl_mod.sv (same as MBIST_FAULT=1). Faults are set in
-                        rtl/SEM_PROJ_RTL/integrate_optimised_redundancy/mbist_fault_cfg_pkg.sv.
+                        rtl/SEM_PROJ_RTL/mbist/fault_sim/mbist_fault_cfg_pkg.sv.
                         Only affects --build; rebuild without it to go back.
     --tb NAME           Testbench for --run / --run-gui (same as TB=NAME):
                           tb_croc_soc  (default) croc_soc directly

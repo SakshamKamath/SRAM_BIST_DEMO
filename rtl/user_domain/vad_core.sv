@@ -2,8 +2,6 @@
 
 module vad_core #(
     parameter int FRAME_SIZE = 320
-    //parameter logic [31:0] ENERGY_THRESHOLD = 32'd22_317_440, // Scaled Python threshold
-    //parameter logic [15:0] ZCR_THRESHOLD = 16'd20 // Set to 40 to allow for consonants
 )(
     input logic        clk_sys_i,
     input logic        rst_sys_ni,
@@ -11,13 +9,13 @@ module vad_core #(
     input logic        vad_wakeup_i,
 
     output logic [$clog2(FRAME_SIZE)-1:0] sram_addr_o,
-    input  logic [15:0]                   sram_data_i, 
+    input  logic [15:0]                   sram_data_i,
 
     output logic        speech_detected_o,
 
     input logic vad_enable_i,
 
-    input logic [31:0] energy_threshold_i, 
+    input logic [31:0] energy_threshold_i,
     input logic [15:0] zcr_threshold_i,
 
     // Observability: last frame result, written by software and evaluated with eval_i
@@ -59,24 +57,20 @@ logic signed [15:0] current_sample;
 logic signed [31:0] squared_sample;
 logic signed [31:0] sample_32;
 
-// --- THE FIX ---
-// The I2S wrapper has a 1-bit alignment error. 
-// Bit 15 is random noise, and the TRUE sign bit is at Bit 14.
-// We reconstruct the true sample by duplicating the true sign bit 
-// and dropping the noise bit.
+// The I2S wrapper is off by one bit: bit 15 is noise and the sign is bit 14.
+// Rebuild the sample by repeating bit 14 and dropping bit 15.
 assign current_sample = {sram_data_i[14], sram_data_i[14:0]};
 
 assign sample_32 = {{16{current_sample[15]}}, current_sample};
-assign squared_sample = sample_32 * sample_32; // True 32-bit math
+assign squared_sample = sample_32 * sample_32;
 
 assign decide_energy = (state_q == DECIDE) ? energy_acc_q : last_energy_q;
 assign decide_zcr    = (state_q == DECIDE) ? zcr_acc_q    : last_zcr_q;
-// Changed to <= to ensure it triggers if ZCR equals the threshold exactly
+// <= so that a ZCR equal to the threshold still counts as speech
 assign decide_speech = vad_enable_i && (decide_energy > {16'b0, energy_threshold_i}) &&
                        (decide_zcr <= zcr_threshold_i);
 
 always_comb begin
-    //default
     state_d      = state_q;
     addr_d       = addr_q;
     energy_acc_d = energy_acc_q;
@@ -109,26 +103,24 @@ always_comb begin
         end
 
         READ_WAIT: begin
-            //wait for 1 cycle for sram to output data
+            // wait one cycle for the SRAM read data
             state_d = READ_REG;
         end
 
         READ_REG: begin
-            // Testability: wait 1 more cycle for the output register; addr_q is unchanged
+            // Testability: one more cycle for the read-data register (see vad_frame_sram)
             state_d = PROCESS;
         end
 
         PROCESS: begin
-            //add up energy
-            // The square is nonnegative; extend it without changing its value.
+            // accumulate energy
             energy_acc_d = energy_acc_q + {16'b0, squared_sample};
 
-            //add up zero-crossing rate    
-            // Because we fixed the MSB noise, we can use the standard logic again
+            // count zero crossings
             if (addr_q > 0 && (current_sample[15] != prev_sign_q)) begin
                 zcr_acc_d = zcr_acc_q + 1;
             end
-            
+
             // Store current sign
             prev_sign_d = current_sample[15];
 
@@ -147,7 +139,7 @@ always_comb begin
             last_energy_d = energy_acc_q;
             last_zcr_d    = zcr_acc_q;
 
-            // Reset accumulators immediately to prevent old frame data from lingering
+            // clear the accumulators for the next frame
             addr_d       = '0;
             energy_acc_d = '0;
             zcr_acc_d    = '0;
@@ -159,7 +151,7 @@ always_comb begin
         default: state_d = IDLE;
 
     endcase
-end 
+end
 
 always_ff @(posedge clk_sys_i or negedge rst_sys_ni) begin
     if(!rst_sys_ni) begin
@@ -168,7 +160,7 @@ always_ff @(posedge clk_sys_i or negedge rst_sys_ni) begin
         energy_acc_q <= '0;
         zcr_acc_q   <= '0;
         prev_sign_q <= 1'b0;
-        last_energy_q <= '0;   // Observability
+        last_energy_q <= '0;
         last_zcr_q    <= '0;
     end else begin
         state_q     <= state_d;
@@ -176,13 +168,13 @@ always_ff @(posedge clk_sys_i or negedge rst_sys_ni) begin
         energy_acc_q <= energy_acc_d;
         zcr_acc_q   <= zcr_acc_d;
         prev_sign_q <= prev_sign_d;
-        last_energy_q <= last_energy_d;   // Observability
+        last_energy_q <= last_energy_d;
         last_zcr_q    <= last_zcr_d;
     end
 end
 
 assign sram_addr_o   = addr_q;
-assign last_energy_o = last_energy_q;   // Observability
+assign last_energy_o = last_energy_q;
 assign last_zcr_o    = last_zcr_q;
 
 `ASSERT_INIT(FrameSize, FRAME_SIZE >= 2 && FRAME_SIZE <= 512,

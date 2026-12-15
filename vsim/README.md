@@ -78,12 +78,12 @@ and prints every failing address it reads from the error FIFO.
 ```
 
 The build then uses `tc_sram_impl_fault.sv` with the fault model
-(`rtl/RM_IHPSG13_1P_core_behavioral_bm_bist_fault_model.v`) instead of
+(`rtl/SEM_PROJ_RTL/mbist/fault_sim/RM_IHPSG13_1P_core_behavioral_bm_bist_fault_model.v`) instead of
 `tc_sram_impl_mod.sv`. The log shows
 `[MBIST-FAULT] ... fault injection ENABLED (bank 1)`.
 
 Faults are set in
-`rtl/SEM_PROJ_RTL/integrate_optimised_redundancy/mbist_fault_cfg_pkg.sv`
+`rtl/SEM_PROJ_RTL/mbist/fault_sim/mbist_fault_cfg_pkg.sv`
 (rebuild after editing):
 
 ```systemverilog

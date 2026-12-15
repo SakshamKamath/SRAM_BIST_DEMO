@@ -157,7 +157,7 @@ vad_subsystem #(
 
 localparam int unsigned NAME_LEN = 32;
 localparam byte STUDENT_NAMES [0:NAME_LEN-1] = '{
-        "A", "n", "n", "a", " ", "L", "u", "b", "b", 
+        "A", "n", "n", "a", " ", "L", "u", "b", "b",
         "e", "r", "s", " ", "&", " ", "O", "l",
         "e", "g", " ", "T", "s", "y", "p", "l",
         "a", "k", "o", "v", 0, 0, 0
@@ -184,7 +184,7 @@ always_ff @(posedge clk_i or negedge rst_ni) begin
         reg_sram_wdata      <= '0;
         reg_sram_rdata      <= '0;
         sram_rd_pending_q   <= 1'b0;
-        speech_sticky_q     <= 1'b0;   // Observability registers above
+        speech_sticky_q     <= 1'b0;
     end else begin
         rvalid_q <= obi_req_i.req;
         rdata_q  <= 32'h0;
@@ -202,7 +202,7 @@ always_ff @(posedge clk_i or negedge rst_ni) begin
             if (obi_req_i.a.we) begin
                 case(obi_req_i.a.addr[7:0])
                     8'h20: if (obi_req_i.a.be[0]) reg_vad_enable <= obi_req_i.a.wdata[0];
-                    8'h24: begin //ENERGY_Thresh
+                    8'h24: begin
                         if(obi_req_i.a.be[0]) reg_energy_thresh[7:0]    <= obi_req_i.a.wdata[7:0];
                         if(obi_req_i.a.be[1]) reg_energy_thresh[15:8]   <= obi_req_i.a.wdata[15:8];
                         if(obi_req_i.a.be[2]) reg_energy_thresh[23:16]  <= obi_req_i.a.wdata[23:16];
@@ -252,7 +252,7 @@ always_ff @(posedge clk_i or negedge rst_ni) begin
                         8'h48: rdata_q <= {16'h0, last_energy[47:32]};
                         8'h4C: rdata_q <= {16'h0, last_zcr};
                         default: rdata_q <= 32'h0;
-                    endcase 
+                    endcase
                 end
             end
         end

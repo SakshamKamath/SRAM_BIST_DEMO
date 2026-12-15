@@ -1,9 +1,6 @@
 module vad_subsystem #(
     parameter int CLK_DIV_FACTOR = 16,
     parameter int FRAME_SIZE     = 320
-    //parameter logic [31:0]  ENERGY_THRESHOLD = 32'd30_000,
-    //parameter logic [15:0]  ZCR_THRESHOLD    = 16'd150
-
 )(
     input   logic       clk_sys_i,
     input   logic       rst_sys_ni,
@@ -87,8 +84,6 @@ i2s_cdc_wrapper #(
 
 vad_core #(
     .FRAME_SIZE         (FRAME_SIZE)
-    //.ENERGY_THRESHOLD   (ENERGY_THRESHOLD),
-    //.ZCR_THRESHOLD      (ZCR_THRESHOLD)
 ) u_vad_dsp(
     .clk_sys_i      (clk_sys_i),
     .rst_sys_ni     (rst_sys_ni),
